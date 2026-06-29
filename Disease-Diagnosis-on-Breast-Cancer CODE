@@ -1,0 +1,105 @@
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import plotly.graph_objects as go
+
+from google.colab import files
+uploaded = files.upload()
+
+df = pd.read_csv('data.csv')
+df.isna().sum()
+
+data=df.dropna(axis=1)
+
+data= data.drop("id",axis=1)
+
+data.shape
+
+data.head()
+
+data.tail()
+
+data.columns
+
+data.dtypes
+
+
+data.describe()
+
+count=data['diagnosis'].value_counts()
+count
+
+fig = go.Figure(data=[go.Bar(
+            x=count.index, y=count[:],
+            text=count[:],
+            textposition='auto',
+        )])
+
+fig.show()
+
+import seaborn as sns
+sns.pairplot(data.iloc[: ,0:6], hue = 'diagnosis')
+
+data.drop('diagnosis', axis=1).corr()
+
+f,ax = plt.subplots(figsize=(20, 20))
+sns.heatmap(data.drop('diagnosis', axis=1).corr(), annot = True, fmt= '.2f')
+
+X = data.iloc[:,1:31].values
+Y = data.iloc[:,0].values
+
+from sklearn.model_selection import train_test_split
+X_train, X_test, Y_train, Y_test = train_test_split(X, Y, test_size = 0.3, random_state = 0)
+
+from sklearn.preprocessing import StandardScaler
+sc = StandardScaler()
+X_train = sc.fit_transform(X_train)
+X_test = sc.fit_transform(X_test)
+
+def models(X_train, Y_train):
+
+    #Logistic Regression
+    from sklearn.linear_model import LogisticRegression
+    log = LogisticRegression()
+    log.fit(X_train, Y_train)
+
+    #Decision Tree
+    from sklearn.tree import DecisionTreeClassifier
+    tree = DecisionTreeClassifier()
+    tree.fit(X_train, Y_train)
+
+    #Random Forest
+    from sklearn.ensemble import RandomForestClassifier
+    forest = RandomForestClassifier()
+    forest.fit(X_train, Y_train)
+
+
+    #Print the model accuracy of training data
+    print('[0]Logistic Regression Training Accuracy : ',log.score(X_train, Y_train))
+    print('[1]Decision Tree Training Accuracy : ',tree.score(X_train, Y_train))
+    print('[2]Random Forest Training Accuracy : ',forest.score(X_train, Y_train))
+    return log, tree, forest
+
+model = models(X_train, Y_train)
+
+from sklearn.metrics import confusion_matrix
+for i in range (len(model)):
+    print('Model :',model[i])
+    cm = confusion_matrix(Y_test,model[i].predict(X_test))
+
+    TP = cm[0][0]
+    FP = cm[0][1]
+    FN = cm[1][0]
+    TN = cm[1][1]
+
+    print(cm)
+    print('Testing Accuracy =',(TP + TN)/(TP + FP + FN + TN))
+    print()
+
+from sklearn.metrics import classification_report, accuracy_score
+for i in range (len(model)):
+    print('Model :',model[i])
+    print(classification_report(Y_test,model[i].predict(X_test)))
+    print(accuracy_score(Y_test,model[i].predict(X_test)))
+    print()
